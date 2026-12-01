@@ -10,7 +10,7 @@
 - **移动端优先**：原生 ESM + 零构建，竖屏/横屏两套牌桌布局。
 - **一条命令启动**：`node start.mjs`（或双击 `启动.cmd`）同时拉起前后端。
 
-> 牌局状态目前在**内存**里，重启即清空；Redis 持久化还没实现（见 [协议文档的已知限制](docs/protocol.md#9-已知限制尚未实现别照着写前端)）。
+> 牌局状态目前在**内存**里，重启即清空；Redis 持久化还没实现（见 [协议文档的已知限制](docs/protocol-rules.md#9-已知限制尚未实现别照着写前端)）。
 
 ## 🛠️ 技术栈
 
@@ -51,6 +51,7 @@
 ```bash
 pnpm install
 cp .env.example .env      # Windows: copy .env.example .env
+git config core.hooksPath .githooks   # 启用 20KB 文件上限的 pre-commit
 ```
 
 `.env` 在**仓库根目录**，前后端、脚本、启动器都读这一份（改完重启生效）：
@@ -185,23 +186,9 @@ node scripts/reconnect-smoke.js     # 断线重连
 
 ## 📦 生产部署
 
-**安全警告**：必须换掉 `JWT_SECRET`，并用 Nginx 配 HTTPS。
+必须换 `JWT_SECRET`、配 HTTPS，并设 `TRUST_PROXY=1`。前端是 `apps/web/public` 静态目录，后端无构建直接 `node apps/game-server/src/server.js`。
 
-**前端**：`apps/web/public` 是纯静态文件，整目录上传到 Nginx/CDN/对象存储即可。
-
-**后端**：没有构建步骤，直接用 Node 跑源码：
-
-```bash
-NODE_ENV=production node apps/game-server/src/server.js   # 记得配好 .env 或真实环境变量
-```
-
-建议用 PM2 / systemd / Docker 做进程守护。注意：
-
-- `NODE_ENV=production` 时 `POST /dev/token` 不会挂载，JWT 必须由外部 auth 服务签发
-- 牌局状态在内存里，**重启会清空所有牌局和筹码**；多实例部署前必须先做持久化/粘性会话
-- 反向代理后面要设 `TRUST_PROXY=1`（否则登录限流按代理 IP 算、审计 IP 全一样）
-- 用户库 `var/2nkpoker.db` 要放持久卷，并每天备份：`node scripts/backup-db.mjs`
-- 完整清单见 [云服务器部署清单](docs/deploy.md)
+完整清单（systemd、Nginx、备份、恢复）见 [云服务器部署清单](docs/deploy.md)。
 
 ## 📚 文档
 

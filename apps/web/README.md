@@ -67,6 +67,7 @@ node apps/web/dev-server.mjs --port 8080 --target http://127.0.0.1:3001
 ```bash
 node apps/web/test/run-tests.mjs                    # 单元测试（零依赖，自带 vitest 替身）
 node apps/web/test/.dsh-tests/dom-smoke.mjs         # 模块 import + 各阶段渲染冒烟
+node apps/web/test/.dsh-tests/dom-smoke-panels.mjs  # 玩家面板 / 重坐 / 跑马面板冒烟
 node apps/web/test/.dsh-tests/e2e-smoke.mjs         # 装配 app.js，模拟点击走完整流程
 ```
 

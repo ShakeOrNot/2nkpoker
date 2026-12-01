@@ -1,0 +1,602 @@
+/* 【手机横屏矮屏 ≤560px】把牌桌尽量留大：操作栏压扁、牌缩小、隐藏金额提示行 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .my-zone { padding: 6px 12px 2px; }
+  .card-lg { width: 34px; height: 48px; font-size: 16px; }
+  .card-md { width: 30px; height: 42px; font-size: 14px; }
+  .controls { padding: 6px 12px calc(6px + var(--safe-bottom)); gap: 6px; }
+  .ctrl-primary .btn { padding: 11px 8px; font-size: 15px; }
+  .btn-lg { padding: 11px 14px; font-size: 15px; }
+  .controls .ctrl-quicks { padding-bottom: 0; }
+  .controls .amount-hint { display: none; }
+  .table-stage { padding: 6px 8px 8px; }
+  .table-oval { width: min(92%, 640px); }
+}
+
+/* 【小屏手机 ≤360px】座位卡与按钮再收紧，避免换行挤压 */
+@media (max-width: 360px) {
+  .card-lg { width: 36px; height: 52px; font-size: 17px; }
+  .seat { padding: 6px 8px; }
+  .ctrl-primary .btn { font-size: 15px; padding: 12px 6px; }
+}
+
+/* 【大平板横屏 ≥900px】椭圆牌桌与牌面放大，充分利用空间 */
+@media (min-width: 900px) and (orientation: landscape) {
+  .seats-oval .seat { width: 132px; }
+  .card-lg { width: 48px; height: 68px; font-size: 22px; }
+}
+
+/* ---------------------------------------------------------------- 改口令弹窗 / 登录过期横幅 */
+/* 界面：大厅右上角「改口令」打开的居中弹窗；离线练习时按钮隐藏
+   代码：js/views/lobby.js 的 openPasswordModal / submitPassword */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 9, 0.72);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 90;
+}
+
+.modal-overlay.visible { display: flex; }
+
+.modal-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-title { margin: 0; font-size: 18px; }
+.modal-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* 我的战绩弹窗：2×2 指标卡片 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stats-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.stats-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats-value {
+  margin-top: 2px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 成就列表 */
+.achievements-title {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.achievements {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.ach-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.ach-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ach-level {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-level.ach-unlocked {
+  color: #ffd76a;
+  border-color: rgba(255, 215, 106, 0.5);
+  background: rgba(255, 215, 106, 0.08);
+}
+
+.ach-progress {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-subtitle {
+  margin: 10px 0 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* LuckyHands / UnluckyHands */
+.luck-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.luck-block {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.luck-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: #ffd76a;
+}
+
+.luck-empty {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.luck-row {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+  border-top: 1px dashed rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+}
+
+.luck-kind {
+  color: var(--muted);
+}
+
+.luck-hand {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.luck-detail {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 顶部"登录已过期"横幅：页面不跳走，点右侧按钮才回登录页 */
+.auth-banner {
+  display: none;
+  position: fixed;
+  top: calc(6px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 160;
+  max-width: min(94vw, 640px);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(64, 46, 12, 0.97);
+  border: 1px solid #8a6a1e;
+  color: #ffe9b0;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: var(--shadow);
+}
+
+.auth-banner.visible { display: flex; }
+.auth-banner-text { flex: 1; }
+
+/* ============================================================
+   11. 管理面板（/admin 视图）：账号列表 + 审计日志
+   ============================================================ */
+
+.view-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px max(12px, var(--safe-left)) 24px max(12px, var(--safe-right));
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.admin-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.admin-tabs .btn.active {
+  background: var(--felt-deep, #12452f);
+  color: #eafff2;
+  border-color: var(--accent, #37c98b);
+}
+
+.admin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-panel.hidden { display: none; }
+
+.admin-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-search .input {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel-2, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.admin-cell { min-width: 0; }
+
+.admin-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.admin-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 重置口令弹窗：随机生成按钮行 / 成功后的一次性口令展示 */
+.admin-pw-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-pw-tools.hidden { display: none; }
+
+.admin-pw-done {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-pw-done.hidden { display: none; }
+
+.admin-pw-value {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(246, 196, 83, 0.12);
+  border: 1px dashed #8a6a1e;
+  color: var(--accent);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+  word-break: break-all;
+  user-select: all;
+}
+
+.admin-empty {
+  margin: 0;
+  padding: 18px 4px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.admin-page-label {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 90px;
+  text-align: center;
+}
+
+/* 牌桌管理：每张桌子一张卡，里面逐行列座位 */
+.admin-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-table > .admin-row {
+  background: transparent;
+  border: 0;
+  padding: 0 0 4px;
+}
+
+.admin-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px dashed rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
+}
+
+/* 统计页签：每个账号一行指标 */
+.admin-metrics {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-metric {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.player-avatar { width:44px; height:44px; border-radius:50%; border:1px solid #caa75d; flex-shrink:0; object-fit:cover; background:#15352b; }
+.avatar-edit { display:flex; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
+.avatar-edit:hover { box-shadow:0 0 0 3px #d5b55c55; }
+.avatar-edit:focus-visible, .avatar-option:focus-visible { outline:2px solid #f6c453; outline-offset:3px; }
+.avatar-picker { width:min(420px,100%); text-align:center; border:1px solid #b48c465c; background:radial-gradient(ellipse at 50% 0,#4c292b66,transparent 60%),linear-gradient(145deg,#211e21,#111519); box-shadow:0 24px 90px #000b,inset 0 1px #e4c18226; }
+.avatar-eyebrow { color:#c8af71; font-size:10px; letter-spacing:.24em; margin-bottom:8px; }
+.avatar-hero { width:92px; height:92px; margin:18px auto 8px; box-shadow:0 8px 30px #0009,0 0 0 5px #caa75d12; }
+.avatar-choice-name { font-size:18px; color:#f6dfab; font-weight:700; margin-bottom:20px; }
+.avatar-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.avatar-option { display:flex; flex-direction:column; align-items:center; gap:7px; padding:12px 6px; border:1px solid #87714e55; border-radius:8px; background:linear-gradient(155deg,#252326,#15171b); color:#c1b8a6; cursor:pointer; }
+.avatar-option[aria-pressed="true"] { border-color:#eac775; background:linear-gradient(145deg,#63452d66,#382425); color:#ffe2a0; box-shadow:inset 0 0 0 1px #eac77533,0 4px 16px #0004; }
+.avatar-option .player-avatar { width:52px; height:52px; }
+.avatar-status { min-height:20px; color:#f6c453; font-size:12px; }
+.avatar-picker .modal-actions { justify-content:center; }
+.avatar-picker .btn-primary { background:linear-gradient(135deg,#ebcf89,#b88b3e); border:1px solid #f0d89b; color:#201b13; box-shadow:0 3px 16px #bd923422; }
+.seat .seat-avatar { width:36px; height:36px; position:absolute; left:-15px; top:50%; transform:translateY(-50%); box-shadow:0 3px 10px #0008; }
+.seat.seat-empty .seat-avatar { display:none; }
+.seat-turn .seat-avatar { border-color:#ffe39a; box-shadow:0 0 12px #f6c45377; }
+.seat-cell > .player-avatar { display:block; margin:6px auto; width:48px; height:48px; }
+@media (orientation:portrait) { .seat .seat-avatar { position:static; transform:none; width:32px; height:32px; margin-right:7px; } }
+.seats-oval .seat .seat-avatar { position:absolute; left:-15px; top:50%; transform:translateY(-50%); width:36px; height:36px; }
+
+/* 房间聊天：独立于牌局日志，等待室与牌桌共用。 */
+.room-chat { position:relative; z-index:75; }
+.chat-launcher { position:fixed; top:64px; right:16px; border:1px solid #a88a52; border-radius:20px; padding:8px 15px; background:linear-gradient(135deg,#302b25,#15191d); color:#f2d99d; font-size:12px; cursor:pointer; box-shadow:0 4px 18px #0006; }
+.chat-panel { position:fixed; top:106px; right:16px; width:340px; height:min(560px,calc(100dvh - 205px)); display:flex; flex-direction:column; overflow:hidden; border:1px solid #aa854a88; border-radius:15px; background:linear-gradient(145deg,#252125f5,#111a1dfc); box-shadow:0 16px 65px #000a; }
+.chat-header { display:flex; align-items:center; justify-content:space-between; padding:15px 14px 9px; border-bottom:1px solid #ad8a4b30; }
+.chat-header h3 { margin:3px 0 0; font-size:16px; color:#f3dfb1; }
+.chat-eyebrow { font-size:9px; letter-spacing:.2em; color:#bb9c62; }
+.chat-hint { margin:0; padding:8px 14px; font-size:10px; color:#999e99; }
+.chat-messages { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:8px 12px; }
+.chat-message { display:flex; align-items:flex-start; gap:8px; margin:0 0 14px; }
+.chat-message .player-avatar { width:30px; height:30px; }
+.chat-message-content { min-width:0; flex:1; }
+.chat-message-meta { display:flex; justify-content:space-between; gap:10px; font-size:10px; color:#c7b88d; margin-bottom:4px; }
+.chat-message-meta time { color:#7d8988; font-size:9px; }
+.chat-text { margin:0; padding:9px 10px; background:#ffffff09; border:1px solid #b6a07620; border-radius:0 10px 10px; color:#e1e5df; font-size:13px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.chat-mine .chat-text { background:#ad89451c; border-color:#b99b5340; }
+.chat-empty { text-align:center; color:#929b96; font-size:12px; margin:28px 0; }
+.chat-compose { border-top:1px solid #b39a5b26; padding:10px 12px 12px; }
+.chat-input { min-height:64px; resize:none; font-size:13px; background:#0d1519; color:#f1e8d5; caret-color:#f6c453; }
+.chat-input::placeholder { color:#949e9d; opacity:1; }
+.chat-compose-footer { display:flex; align-items:center; justify-content:space-between; margin-top:7px; }
+.chat-counter { font-size:10px; color:#8c9691; }
+.chat-panel .btn-primary { background:linear-gradient(135deg,#ebcf89,#b88b3e); color:#201b13; border-color:#cda864; }
+.chat-status { font-size:11px; color:#e4b883; padding:0 12px; margin:0; }
+.chat-status:not(:empty) { padding-bottom:8px; }
+.chat-new { align-self:center; background:#463b26; color:#f2d99d; border:1px solid #a98b4b; border-radius:16px; font-size:11px; padding:5px 12px; cursor:pointer; margin-bottom:7px; }
+.chat-panel > .btn-xs { align-self:center; margin-bottom:6px; }
+@media (max-width:600px) {
+ .chat-launcher { top:60px; right:12px; padding:7px 12px; }
+ .chat-panel { top:auto; left:8px; right:8px; bottom:8px; width:auto; height:min(570px,72dvh); border-radius:18px 18px 12px 12px; }
+ .chat-input { font-size:16px; }
+}
+.sticker-gallery { max-height:230px; overflow-y:auto; overscroll-behavior:contain; padding:10px 4px; margin-bottom:8px; border-bottom:1px solid #b39a5b40; }
+.sticker-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.sticker-section-title { font-size:11px; color:#cdbb8e; padding:0 0 8px; }
+.sticker-option { display:flex; flex-direction:column; align-items:center; min-width:0; padding:5px; color:#decda4; font-size:10px; background:#ffffff05; border:1px solid #b69b5d25; border-radius:8px; cursor:pointer; }
+.sticker-option:hover,.sticker-option:focus-visible { border-color:#dfbb6d; background:#b1934c20; outline:none; }
+.sticker-option > span { max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.sticker-option .sticker-image { width:66px; height:66px; }
+.sticker-image { width:128px; height:128px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.sticker-image img { width:100%; height:100%; object-fit:contain; }
+.sticker-fallback { font-size:11px; color:#bcaa87; }
+.sticker-library-heading { display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px; }
+.sticker-library-heading .sticker-section-title { padding:0; }
+.sticker-empty { grid-column:1 / -1; color:#929a94; font-size:11px; text-align:center; }
+.sticker-help,.sticker-status { font-size:10px; color:#aeb4a9; margin:7px 0 0; }
+.sticker-status { color:#ecc98a; }
+.sticker-selected { display:flex; align-items:center; gap:8px; padding:6px; background:#b1934c16; border:1px solid #b69b5d40; border-radius:8px; margin-bottom:8px; color:#dcc799; font-size:11px; }
+.sticker-selected > span { flex:1; overflow-wrap:anywhere; }
+.sticker-selected .sticker-image { width:42px; height:42px; }
+.chat-message-content > .sticker-new { animation:sticker-arrive 200ms ease-out; }
+@keyframes sticker-arrive { from { opacity:0; transform:translateY(5px) scale(.94); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .chat-message-content > .sticker-image { animation:none; } }
+@media (max-width:600px) { .sticker-gallery { max-height:210px; } }
+
+/* ============================================================
+   14. 玩家面板（大厅「我的战绩」/ 牌桌点玩家名共用）
+   ============================================================ */
+.player-panel {
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.pp-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pp-section {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.pp-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  list-style: none;
+}
+
+.pp-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pp-summary::after {
+  content: '▾';
+  color: var(--muted);
+}
+
+.pp-section[open] > .pp-summary::after {
+  content: '▴';
+}
+
+.pp-body {
+  padding: 0 10px 10px;
+}
+
+/* 竖屏也把座位围在椭圆桌边 */
+body[data-layout='portrait'] .seats-oval { display: flex !important; }
+
+@media (orientation: portrait) {
+  .seats-oval { display: flex !important; }
+}
+
+.table-stage.is-portrait .seats-oval { inset: -9% -7%; }
+.table-stage.is-portrait .seats-oval .seat { width: 92px; }
+.table-stage.is-portrait .seats-oval .seat-name { max-width: 84px; font-size: 11px; }
+.table-stage.is-portrait .seats-oval .seat-chips { font-size: 10px; }
+.table-stage.is-portrait .seats-oval .seat .seat-avatar { width: 28px; height: 28px; left: -12px; }
+.table-stage.is-portrait .wager-spots { display: block; }
+
+/* 跑马协商面板 */
+.runout-panel {
+  position: fixed;
+  left: 50%;
+  bottom: 26%;
+  transform: translateX(-50%);
+  width: min(92vw, 420px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(16, 20, 26, 0.97);
+  border: 1px solid #b89a51;
+  box-shadow: var(--shadow);
+  z-index: 80;
+  display: none;
+}
+
+.runout-panel.visible { display: block; }
+.runout-title { font-weight: 700; font-size: 14px; color: #ffd76a; margin-bottom: 4px; }
+.runout-hint { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.runout-controls { display: flex; gap: 8px; align-items: center; }
+.runout-input { width: 92px; }
+.runout-proposals { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.runout-proposal { font-size: 12px; color: var(--text); }
+

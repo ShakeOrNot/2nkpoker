@@ -3,29 +3,29 @@
  *
  * 注意：这里隐藏什么、禁用什么都只是体验优化，真正的权限在服务端
  * （每个 /auth/admin/* 接口都会再校验一次 role + 令牌版本）。
+ *
+ * 列表与弹窗的渲染在 admin-users.js / admin-password.js / admin-panels.js。
  */
 
-import { View, button, labelled, node, setDisabled, setText, tag } from './base.js';
-import { copyText, toast } from '../core/dom.js';
-import { ago, clock, percent } from '../core/format.js';
+import { View, button, labelled, node, tag } from './base.js';
+import { toast } from '../core/dom.js';
+import { PAGE_SIZE, renderUsersList, userRowFor } from './admin-users.js';
+import {
+  openResetDialog,
+  closeResetDialog,
+  generatePasswordFor,
+  copyPasswordFor,
+  submitResetFor,
+} from './admin-password.js';
+import {
+  renderAuditList,
+  renderTableList,
+  tableCardFor,
+  renderStatsList,
+  statsRowFor,
+} from './admin-panels.js';
 
-const PAGE_SIZE = 20;
 const AUDIT_LIMIT = 50;
-
-/**
- * 生成 12 位随机口令：字母+数字，保证至少一个字母（口令策略不允许纯数字）
- * @returns {string}
- */
-function randomPassword() {
-  const alphabet = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(12);
-  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  let out = '';
-  for (const b of bytes) out += alphabet[b % alphabet.length];
-  if (/^\d+$/.test(out)) out = alphabet[out.charCodeAt(0) % 52] + out.slice(1);
-  return out;
-}
 
 export class AdminView extends View {
   /**
@@ -273,56 +273,14 @@ export class AdminView extends View {
   }
 
   renderUsers() {
-    this.list.textContent = '';
-    if (!this.users.length) {
-      this.list.appendChild(tag('p', 'admin-empty', '没有匹配的账号'));
-    }
-    for (const user of this.users) this.list.appendChild(this.userRow(user));
-    const from = this.users.length ? this.offset + 1 : 0;
-    setText(this.pageLabel, `${from}-${this.offset + this.users.length} / ${this.total}`);
-    setDisabled(this.prevBtn, this.offset === 0);
-    setDisabled(this.nextBtn, this.offset + this.users.length >= this.total);
+    renderUsersList(this);
   }
 
   /**
    * @param {any} user
    */
   userRow(user) {
-    const row = node('admin-row');
-
-    const info = node('admin-cell');
-    info.appendChild(tag('div', 'admin-name', String(user.nickname ?? '')));
-    const roleText = user.role === 'admin' ? '管理员' : '玩家';
-    const stateText = user.disabled ? '已禁用' : '正常';
-    info.appendChild(tag('div', 'admin-sub', `${roleText} · ${stateText} · 令牌版本 ${user.tokenVersion ?? 0}`));
-    row.appendChild(info);
-
-    const ops = node('admin-actions');
-    const isSelf = String(this.store.state.session?.user?.id ?? '') === String(user.id ?? '');
-    if (isSelf) {
-      ops.appendChild(tag('span', 'admin-hint', '当前账号'));
-    } else {
-      const nextRole = user.role === 'admin' ? 'user' : 'admin';
-      ops.appendChild(
-        button({
-          label: nextRole === 'admin' ? '提为管理员' : '降为玩家',
-          className: 'btn-ghost btn-sm',
-          onClick: () => void this.updateUser(user, { role: nextRole }),
-        }),
-      );
-      ops.appendChild(
-        button({
-          label: user.disabled ? '启用' : '禁用',
-          className: 'btn-ghost btn-sm',
-          onClick: () => void this.updateUser(user, { disabled: !user.disabled }),
-        }),
-      );
-      ops.appendChild(
-        button({ label: '重置口令', className: 'btn-ghost btn-sm admin-reset-btn', onClick: () => this.openReset(user) }),
-      );
-    }
-    row.appendChild(ops);
-    return row;
+    return userRowFor(this, user);
   }
 
   /**
@@ -360,64 +318,25 @@ export class AdminView extends View {
 
   /** @param {any} user */
   openReset(user) {
-    this.resetTarget = user;
-    setText(this.pwWho, `给「${user.nickname}」设置新口令（对方其它设备会立即失效）`);
-    this.pwInput.value = '';
-    this.pwInput.type = 'password';
-    this.pwField.classList.remove('hidden');
-    this.pwTools.classList.remove('hidden');
-    this.pwDone.classList.add('hidden');
-    this.modalActions.classList.remove('hidden');
-    setDisabled(this.pwSubmit, false);
-    setText(this.pwSubmit, '确认重置');
-    this.pwOverlay.classList.add('visible');
-    this.pwInput.focus?.();
+    openResetDialog(this, user);
   }
 
   closeReset() {
-    this.pwOverlay.classList.remove('visible');
-    this.resetTarget = null;
+    closeResetDialog(this);
   }
 
   /** 生成一个随机口令并填进去（改成明文显示，方便复制） */
   generatePassword() {
-    this.pwInput.value = randomPassword();
-    this.pwInput.type = 'text';
-    this.pwInput.focus?.();
-    toast('已生成随机口令', 'info');
+    generatePasswordFor(this);
   }
 
   /** 复制弹窗里展示的新口令 */
   async copyPassword() {
-    const text = String(this.pwDoneText.textContent ?? '');
-    if (!text) return;
-    await copyText(text);
-    toast('口令已复制', 'info');
+    await copyPasswordFor(this);
   }
 
   async submitReset() {
-    const target = this.resetTarget;
-    if (!target) return;
-    const password = this.pwInput.value;
-    if (password.length < 8) {
-      toast('口令至少 8 位', 'error');
-      return;
-    }
-    setDisabled(this.pwSubmit, true);
-    const res = await this.store.adminResetPassword(target.nickname, password);
-    setDisabled(this.pwSubmit, false);
-    if (!res.ok) {
-      toast(res.message ?? '重置失败', 'error');
-      return;
-    }
-    // 只显示这一次：口令是单向哈希，关掉窗口就再也查不到了
-    setText(this.pwWho, `「${target.nickname}」的口令已重置，复制给他后让对方自行修改：`);
-    setText(this.pwDoneText, password);
-    this.pwField.classList.add('hidden');
-    this.pwTools.classList.add('hidden');
-    this.modalActions.classList.add('hidden');
-    this.pwDone.classList.remove('hidden');
-    toast(`已重置「${target.nickname}」的口令`, 'info');
+    await submitResetFor(this);
   }
 
   /* ---------------- 审计日志 ---------------- */
@@ -434,21 +353,7 @@ export class AdminView extends View {
   }
 
   renderAudit() {
-    this.auditList.textContent = '';
-    if (!this.auditEntries.length) {
-      this.auditList.appendChild(tag('p', 'admin-empty', '还没有审计记录'));
-      return;
-    }
-    for (const entry of this.auditEntries) {
-      const row = node('admin-row');
-      const info = node('admin-cell');
-      const failed = entry.ok === false ? '（失败）' : '';
-      info.appendChild(tag('div', 'admin-name', `${entry.action}${failed} · ${entry.nickname ?? '—'}`));
-      const when = Number(entry.at ?? 0) || Date.now();
-      info.appendChild(tag('div', 'admin-sub', `${clock(when)} · ${ago(when)} · ${entry.ip || '—'}`));
-      row.appendChild(info);
-      this.auditList.appendChild(row);
-    }
+    renderAuditList(this);
   }
 
   /* ---------------- 牌桌管理 ---------------- */
@@ -465,65 +370,12 @@ export class AdminView extends View {
   }
 
   renderTables() {
-    this.tableList.textContent = '';
-    if (!this.tables.length) {
-      this.tableList.appendChild(tag('p', 'admin-empty', '当前没有牌桌'));
-      return;
-    }
-    for (const table of this.tables) this.tableCard(table);
+    renderTableList(this);
   }
 
   /** @param {any} table */
   tableCard(table) {
-    const card = node('admin-table');
-
-    const head = node('admin-row');
-    const info = node('admin-cell');
-    info.appendChild(tag('div', 'admin-name', `#${table.tableId}`));
-    const stateText = table.hasHand ? '牌局进行中' : '空闲';
-    info.appendChild(
-      tag(
-        'div',
-        'admin-sub',
-        `盲注 ${table.smallBlind}/${table.bigBlind} · ${table.seats.length}/${table.maxSeats} 人 · ${stateText}`,
-      ),
-    );
-    head.appendChild(info);
-
-    const ops = node('admin-actions');
-    ops.appendChild(
-      button({
-        label: '解散牌局',
-        className: 'btn-ghost btn-sm admin-close-table',
-        onClick: () => void this.closeTable(table),
-      }),
-    );
-    head.appendChild(ops);
-    card.appendChild(head);
-
-    for (const seat of table.seats) {
-      const line = node('admin-seat');
-      const who = node('admin-cell');
-      who.appendChild(tag('div', 'admin-sub', `座位 ${seat.seat} · ${seat.nickname}${seat.leaving ? '（离桌中）' : ''}`));
-      who.appendChild(tag('div', 'admin-hint', `筹码 ${seat.chips} · ${seat.connected ? '在线' : '掉线'}${seat.ready ? ' · 已准备' : ''}`));
-      line.appendChild(who);
-
-      const seatOps = node('admin-actions');
-      const kick = button({
-        label: '踢出',
-        className: 'btn-ghost btn-sm admin-kick',
-        onClick: () => void this.kickUser(table, seat),
-      });
-      if (table.hasHand) {
-        setDisabled(kick, true);
-        kick.title = '手牌进行中不能踢人（可以先解散牌局）';
-      }
-      seatOps.appendChild(kick);
-      line.appendChild(seatOps);
-      card.appendChild(line);
-    }
-
-    this.tableList.appendChild(card);
+    tableCardFor(this, table);
   }
 
   /** @param {any} table */
@@ -567,34 +419,11 @@ export class AdminView extends View {
   }
 
   renderStats() {
-    this.statsList.textContent = '';
-    if (!this.stats.length) {
-      this.statsList.appendChild(tag('p', 'admin-empty', '还没有人打过牌'));
-      return;
-    }
-    for (const stats of this.stats) this.statsRow(stats);
+    renderStatsList(this);
   }
 
   /** @param {any} stats */
   statsRow(stats) {
-    const row = node('admin-row');
-
-    const info = node('admin-cell');
-    info.appendChild(tag('div', 'admin-name', String(stats.nickname ?? '')));
-    const net = Number(stats.net ?? 0);
-    const last = stats.lastPlayedAt ? ` · 最近 ${ago(Number(stats.lastPlayedAt))}` : '';
-    info.appendChild(
-      tag('div', 'admin-sub', `${stats.hands} 手 · 净 ${net >= 0 ? '+' : ''}${net}${last}`),
-    );
-    row.appendChild(info);
-
-    const metrics = node('admin-metrics');
-    metrics.appendChild(tag('span', 'admin-metric', `入池 ${percent(stats.vpipRate, stats.hands)}`));
-    metrics.appendChild(tag('span', 'admin-metric', `胜率 ${percent(stats.winRate, stats.hands)}`));
-    metrics.appendChild(tag('span', 'admin-metric', `摊牌 ${percent(stats.showdownRate, stats.hands)}`));
-    metrics.appendChild(tag('span', 'admin-metric', `摊牌胜 ${percent(stats.showdownWinRate, stats.showdowns)}`));
-    row.appendChild(metrics);
-
-    this.statsList.appendChild(row);
+    statsRowFor(this, stats);
   }
 }

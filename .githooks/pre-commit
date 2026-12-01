@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# 提交前检查：单个文件超过 20 KB（约 5000 token）就拒绝，要求按功能拆分。
+# 跳过锁文件、自动生成数据和图片。
+set -u
+
+LIMIT=20000
+status=0
+
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  case "$file" in
+    pnpm-lock.yaml|*/pnpm-lock.yaml|*/hand-odds.json|*.png|*.jpg|*.jpeg|*.webp|*.gif|*.svg|*.ico)
+      continue
+      ;;
+  esac
+  [ -f "$file" ] || continue
+  size=$(wc -c < "$file")
+  if [ "$size" -gt "$LIMIT" ]; then
+    echo "pre-commit: $file 为 ${size} 字节（$((size / 1024)) KB），超过 20000 字节（约 5000 token）"
+    echo "            请按功能拆成几个文件后再提交"
+    status=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+exit "$status"

@@ -1,0 +1,683 @@
+/* 房号旁的元信息：盲注/人数/创建时间 + 本机记录标记 */
+.room-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.tag-local {
+  color: #7fb0ff;
+}
+
+/* 牌局卡右侧：竖排按钮（加入 + 邀请/删除） */
+.room-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.room-more {
+  display: flex;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------- 9. 等待室 */
+/* 界面：房号大卡（复制邀请链接）→ 状态提示（"牌局已开始，等下一手"/"请准备"）→
+       座位网格（2~6 格，可点空位入座）→ 带入筹码 + 坐下/准备/离座 →
+       进行中牌局预览（阶段/底池/公共牌/仍在局中的人）
+   代码：js/views/waiting.js */
+
+/* 等待室滚动区 */
+.waiting-body {
+  padding: 12px;
+  padding-bottom: calc(24px + var(--safe-bottom));
+  overflow-y: auto;
+}
+
+/* 独立面板保持照片上文字清晰；扑克牌继续由 .card 控制。 */
+.view-waiting .panel-card {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.view-waiting .card-hero .row {
+  flex-wrap: wrap;
+}
+
+.view-waiting .room-id-big {
+  color: var(--accent);
+}
+
+.view-waiting .seat-cell.seat-empty {
+  opacity: 1;
+  background: #14181e;
+}
+
+.view-waiting .seat-cell .seat-name {
+  overflow-wrap: anywhere;
+}
+
+.view-waiting .seat-chips {
+  color: #c6d2cb;
+}
+
+/* 房号大字号展示（方便念给朋友 / 截图分享） */
+.room-id-big {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.room-stake {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 座位网格：竖屏 2 列（平板 3 列，见文件末尾媒体查询） */
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* 单个座位格：座位号 / 昵称 / 筹码 / 状态徽标；空位是虚线框 */
+.seat-cell {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  background: #14181e;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* 座位状态：空位 / 我 / 已准备 / 断线 */
+.seat-cell.seat-empty { opacity: 0.62; border-style: dashed; }
+.seat-cell.seat-me { border-color: var(--green); box-shadow: inset 0 0 0 1px rgba(53, 192, 122, 0.3); }
+.seat-cell.seat-ready { background: rgba(53, 192, 122, 0.07); }
+.seat-cell.seat-offline { opacity: 0.7; }
+
+.seat-no { font-size: 11px; color: var(--muted); }
+.seat-name { font-weight: 600; }
+.seat-chips { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seat-badges { display: flex; flex-wrap: wrap; gap: 2px; margin-top: auto; }
+
+/* 进行中牌局预览：阶段 / 底池 / 公共牌 / 仍在局中的人 */
+.live-info {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- 10. 牌桌页 */
+/* 界面自上而下：
+     顶栏（房号 + 连接状态 + 邀请 / 日志）
+     舞台：居中一张椭圆牌桌（纯 CSS 木边 + 呢绒面），座位环绕桌沿；
+           竖屏时桌子缩小，座位改为桌下列表
+     我的区域（两张底牌 + 昵称位置 + 筹码 + 当前牌型）
+     操作栏（弃牌/过牌/跟注 + 自定义金额 + 快捷下注 + 加注/全下 + 行动倒计时）
+     旁观条（没入座时替代操作栏）
+     日志面板（点「日志」从右侧滑出）
+   代码：js/views/table.js（结构）、js/views/controls.js（操作栏）、js/views/cards.js（牌面） */
+
+/* 牌桌整页：内部自己滚动，不带动整页 */
+.view-table {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 牌桌顶栏：比大厅顶栏矮一点，把高度让给牌桌 */
+.table-header {
+  min-height: 44px;
+}
+
+/* 顶栏中间：房号 + 连接状态两行小字 */
+.table-info {
+  min-width: 0;
+}
+
+.table-room {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.table-conn {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 牌桌主体：舞台 + 日志面板（日志绝对定位浮在上面） */
+.table-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+/* 舞台：深色桌房背景，椭圆桌居中；竖屏时改为纵向（桌在上、座位列表在下） */
+.table-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 14px 14px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 100% at 50% 0%, #131b20 0%, #0a0d11 72%);
+}
+
+.table-stage.is-portrait {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 10px;
+  overflow-y: auto;
+  align-items: stretch;
+}
+
+/* 椭圆牌桌：木色外圈用多层投影描出，呢绒面径向渐变；纯 CSS，无贴图 */
+.table-oval {
+  position: relative;
+  width: min(96%, 780px);
+  aspect-ratio: 2 / 1;
+  max-height: 88%;
+  flex: 0 0 auto;
+  border-radius: 50% / 50%;
+  background: radial-gradient(90% 72% at 50% 36%, #20714f 0%, #155039 55%, #0c3122 100%);
+  box-shadow:
+    0 0 0 9px #31210f,
+    0 0 0 11px #4d3517,
+    0 0 0 12px rgba(0, 0, 0, 0.55),
+    inset 0 0 46px rgba(0, 0, 0, 0.45),
+    0 16px 34px rgba(0, 0, 0, 0.5);
+}
+
+/* 桌面内圈高光细线 */
+.table-oval::before {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  border-radius: 50% / 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+/* 桌面中央：底池 + 阶段 + 公共牌 */
+.table-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 78%;
+}
+
+/* 底池胶囊：「底池 1.2k | 翻牌」 */
+.pot-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(3, 12, 8, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 5px 14px;
+}
+
+.pot-label { font-size: 12px; color: #9fc3ae; letter-spacing: 2px; }
+
+/* 底池金额（等宽数字，跳动时不抖） */
+.pot-value {
+  font-weight: 800;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+/* 阶段标签：翻牌前 / 翻牌 / 转牌 / 河牌 / 已结算 */
+.street-tag {
+  font-size: 12px;
+  color: var(--accent);
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+  padding-left: 8px;
+}
+
+.board-wrap {
+  display: flex;
+  justify-content: center;
+  min-height: 62px;
+}
+
+/* --- 牌面 --- 由 js/views/cards.js 生成：
+   cardRow（一手牌）、boardEl（公共牌 5 个槽位）、cardEl（单张）
+   lg=公共牌/我的底牌，md=结算浮层，sm=座位上别人的小牌 */
+
+/* 一组牌横向排列 */
+.card-row {
+  display: flex;
+  gap: 4px;
+}
+
+/* 公共牌 5 张一排 */
+.board {
+  display: flex;
+  gap: 6px;
+}
+.board-position { display: flex; perspective: 600px; }
+.board-card { display: grid; transform-style: preserve-3d; }
+.board-card > .card { grid-area: 1 / 1; backface-visibility: hidden; }
+.board-card > .board-card-back { transform: rotateY(180deg); }
+
+/* 固定发牌源：三层牌背，手牌和新增公共牌都从此处发出。 */
+.table-dealer-row { display: flex; align-items: center; justify-content: center; gap: 15px; }
+.table-deck { --deck-thickness: 18px; position: relative; flex: 0 0 auto; width: 34px; height: 46px; }
+.table-deck > :is(.card, .deck-layer) {
+  position: absolute;
+  left: calc(var(--deck-level) * 0.4px);
+  top: 0;
+  transform: translateY(calc(var(--deck-level) * var(--deck-thickness) / -8));
+  width: 30px;
+  height: 42px;
+  border: 1px solid #b4c1df;
+  box-shadow: 0 1px 1px #0008;
+  border-radius: 4px;
+  transition: transform 640ms ease-out;
+}
+.table-deck > .deck-layer { background: #e4e7df; border-color: #99a6ad; }
+@media (prefers-reduced-motion: reduce) {
+  .table-deck > :is(.card, .deck-layer) { transition: none; }
+}
+
+/* 单张牌：白底圆角；尺寸由 lg/md/sm 决定 */
+.card {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fdfdfb;
+  color: #17181c;
+  border-radius: 6px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  line-height: 1;
+}
+
+/* 三种尺寸：lg 公共牌/我的底牌、md 结算浮层、sm 座位上别人的牌 */
+.card-lg { width: 42px; height: 60px; font-size: 20px; }
+.card-md { width: 36px; height: 50px; font-size: 17px; }
+.card-sm { width: 26px; height: 36px; font-size: 13px; border-radius: 4px; }
+
+/* 红桃/方块红色 */
+.card-red { color: #d3312f; }
+
+/* 牌背（别人未亮牌时的两张暗牌） */
+.card-back {
+  background: repeating-linear-gradient(45deg, #2a4f8a, #2a4f8a 4px, #23406f 4px, #23406f 8px);
+  border: 1px solid #16294a;
+}
+
+/* 空牌位：公共牌还没发到的槽位（虚线框） */
+.card-slot {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+/* dim=已弃牌变暗；hi=结算时赢家的牌高亮金边 */
+.card-dim { opacity: 0.45; }
+.card-hi { outline: 2px solid var(--accent); }
+
+.card-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* --- 牌桌座位 --- 每个座位卡片显示：位置名/庄家、昵称、筹码、本街下注、手牌、状态角标
+   座位绝对定位铺在椭圆桌沿 */
+
+.seat {
+  background: rgba(6, 15, 11, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+/* 座位卡顶部：位置名（BTN/SB/BB/UTG/HJ/CO），金色小字 */
+.seat-top {
+  font-size: 10px;
+  color: var(--accent);
+  min-height: 12px;
+  letter-spacing: 1px;
+}
+
+/* 昵称（过长省略号） */
+.seat-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* 剩余筹码 */
+.seat-chips {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #e2ecdf;
+}
+
+/* 本街已下注（>0 时才显示，金色胶囊挂在座位卡上） */
+.seat-bet { display: none; }
+
+.seat-bet.visible {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 11px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  background: rgba(246, 196, 83, 0.13);
+  border: 1px solid rgba(246, 196, 83, 0.45);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* 座位上的两张牌位置（别人未亮牌时是牌背） */
+.seat-cards {
+  display: flex;
+  gap: 3px;
+  min-height: 0;
+}
+
+/* 角标容器 */
+.seat-tags {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+/* 座位上的角标：D=庄家、ALL IN、点按入座 */
+.tag {
+  font-size: 9px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tag-btn { background: #f6c453; color: #241a00; font-weight: 700; }
+.tag-allin { background: #e5484d; color: #fff; font-weight: 700; }
+.tag-sit { background: rgba(59, 130, 246, 0.25); color: #9dc2ff; }
+
+/* 结算后座位上的筹码净变化（+绿 / −红），平时隐藏 */
+.seat-delta {
+  display: none;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.seat-delta.visible { display: block; }
+.delta-up { color: var(--green); }
+.delta-down { color: #ff9a9c; }
+
+/* 座位状态（由 js 按快照切换）：
+   empty=空位可点入座、offline=断线、folded=已弃牌、me=我自己、
+   turn=当前行动者（金色发光）、allin=全下、winner=本手赢家 */
+.seat-empty { opacity: 0.5; border-style: dashed; }
+.seat-offline { opacity: 0.6; }
+.seat-folded { opacity: 0.55; }
+.seat-me { border-color: var(--green); box-shadow: 0 0 0 1px rgba(53, 192, 122, 0.45); }
+.seat-turn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(246, 196, 83, 0.55), 0 0 18px rgba(246, 196, 83, 0.35);
+}
+.seat-turn-marker {
+  display: none;
+  color: #ffe3a0;
+  background: #5d461c;
+  border: 1px solid #b48a3c;
+  border-radius: 999px;
+  padding: 2px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.seat-turn-marker.visible { display: inline-flex; }
+.seat-allin { border-color: rgba(229, 72, 77, 0.8); }
+.seat-winner { border-color: var(--accent); background: rgba(246, 196, 83, 0.14); }
+
+/* 座位绝对定位环绕椭圆桌沿
+   （--seat-x/--seat-y 由 JS 传入；容器略微外扩，让名牌压在木边上） */
+.seats-oval {
+  position: absolute;
+  inset: -6.5% -4.5%;
+}
+
+.seats-oval .seat {
+  position: absolute;
+  left: var(--seat-x);
+  top: var(--seat-y);
+  transform: translate(-50%, -50%);
+  width: 118px;
+  text-align: center;
+  align-items: center;
+}
+
+.seats-oval .seat-cards { justify-content: center; }
+.seats-oval .seat-tags { justify-content: center; }
+.seats-oval .seat-name { max-width: 108px; }
+.seats-oval .seat-bet.visible { align-self: center; }
+
+/* --- 我的区域 --- 右下角常驻：我的两张底牌 + 昵称/位置 + 筹码 + 当前牌型 */
+.my-zone {
+  padding: 8px 12px 4px;
+  background: rgba(13, 16, 19, 0.94);
+  border-top: 1px solid var(--line);
+}
+
+.my-cards {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.my-info {
+  min-width: 0;
+}
+
+.my-name { font-weight: 600; font-size: 14px; }
+.my-chips { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* 当前最好牌型提示（高牌/一对/…/皇家同花顺） */
+.my-hand { font-size: 12px; color: var(--accent); }
+
+/* --- 操作栏 --- 由 js/views/controls.js 生成，四行：
+     1) 弃牌 / 过牌 / 跟注
+     2) 自定义金额（输入框 + −/+ 步进 + 滑块）
+     3) 快捷下注（跟注/半池/2/3池/满池/最小加注/全下）
+     4) 加注确认 + 全下
+   没轮到我时整块变暗且不可点（.controls-idle） */
+.controls {
+  padding: 8px 12px calc(10px + var(--safe-bottom));
+  background: #12161c;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+/* 非我回合：操作栏半透明并屏蔽点击（防止误操作） */
+.controls-idle .ctrl-row,
+.controls-idle .ctrl-amount,
+.controls-idle .ctrl-quicks,
+.controls-idle .ctrl-submit {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ctrl-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* 第一行三个主按钮等宽平分、字大一点（方便拇指点） */
+.ctrl-primary .btn {
+  flex: 1;
+  padding: 14px 8px;
+  font-size: 16px;
+}
+
+/* 四个动作按钮配色：弃牌灰、过牌绿、跟注蓝、全下红 */
+.btn-fold { background: #262b34; color: #cbd3dd; }
+.btn-check { background: #1f4d3a; border-color: #2b6a4f; }
+.btn-call { background: #1f3a5c; border-color: #2c5480; }
+.btn-allin { background: #7f2f33; border-color: #a03b40; }
+
+/* 金额区：标签 + 输入框 + 步进 + 滑块 + 提示文字 */
+.ctrl-amount {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 快捷下注胶囊横向滚动条（手机上可左右滑） */
+.ctrl-quicks {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ctrl-quicks .chip {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* 金额提示行：占底池百分比 / 可用筹码 / 超额时的错误原因 */
+.amount-hint {
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 16px;
+}
+
+/* 金额超限时的红色提示 */
+.amount-error { color: #ffb3b5; }
+
+/* 非我回合的占位文案："等待 XXX 行动…" */
+.ctrl-waiting {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 10px 0;
+}
+
+/* 我的行动倒计时（独立一行，只在轮到我时出现）：<8s 变红 */
+.ctrl-countdown-row {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ctrl-countdown-row.visible { display: flex; }
+
+.ctrl-cd-label { color: var(--muted); }
+
+.ctrl-countdown {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ctrl-countdown.urgent { color: #ff9a9c; }
+
+.ctrl-disabled { display: none; }
+
+.ctrl-disabled.visible ~ .ctrl-waiting,
+.controls-active .ctrl-waiting { display: none; }
+
+/* − / + 步进按钮（按住可微调下注额） */
+.btn-step {
+  width: 44px;
+  flex: 0 0 44px;
+  text-align: center;
+  font-size: 18px;
+  padding: 10px 0;
+}
+
+/* --- 旁观条 --- 没入座时替代操作栏："你正在旁观" + 「入座并等待下一手」 */
+.spectate-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px calc(12px + var(--safe-bottom));
+  background: #12161c;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.spectate-bar.visible { display: flex; }
+
+/* --- 牌局日志 --- 点右上角「日志」从右侧滑出的面板（时间 + 文案） */
+.log-panel {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(320px, 86vw);
+  background: rgba(10, 13, 17, 0.97);
+  border-left: 1px solid var(--line);
+  transform: translateX(102%);
+  transition: transform 0.24s ease;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.log-panel.open { transform: translateX(0); }
+
+.log-title {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.log-list {
+  flex: 1;
+  overflow-y: auto;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* 日志行：时间戳 + 文案；warn/error/result 三种着色 */
+.log-line { display: flex; gap: 6px; color: #c7d1dc; }
+.log-time { color: #6b7785; font-variant-numeric: tabular-nums; }
+.log-warn .log-text { color: var(--orange); }
+.log-error .log-text { color: #ff9a9c; }
+.log-result .log-text { color: var(--accent); }
+
