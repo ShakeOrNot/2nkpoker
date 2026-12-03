@@ -224,7 +224,14 @@ export class LoginView extends View {
   async submit() {
     const nickname = this.input.value.trim();
     const manualToken = this.tokenInput.value.trim();
-    const offline = Boolean(this.store.state.offline);
+    let offline = Boolean(this.store.state.offline);
+
+    // 离线开关开着还填了口令：用户显然想正常登录，先自动切回再继续，
+    // 不让人先跑去高级设置里手动关开关（2026-12-04 主人踩过）。
+    if (offline && !manualToken && this.passwordInput.value) {
+      this.store.setOffline(false);
+      offline = false;
+    }
 
     if (!nickname) {
       this.store.reportError('请输入昵称', { log: false });
@@ -286,9 +293,11 @@ export class LoginView extends View {
     if (document.activeElement !== this.wsInput && !this.wsInput.value) this.wsInput.value = cfg.wsBase;
 
     setText(this.offlineToggle, `默认离线练习：${state.offline ? '开' : '关'}`);
+    // 离线开关只影响「连不连后端」，不该让口令框变成不可输入——
+    // 否则用户看到灰框会以为登录废了（2026-12-04 主人踩过）。
     this.tokenInput.disabled = Boolean(state.offline);
-    this.passwordInput.disabled = Boolean(state.offline);
-    this.confirmInput.disabled = Boolean(state.offline);
+    this.passwordInput.disabled = false;
+    this.confirmInput.disabled = false;
     setText(
       this.passwordLabel,
       this.mode === 'register' ? '口令（至少 8 位）' : '口令',
@@ -305,7 +314,7 @@ export class LoginView extends View {
       fail: ['后端状态：连不上', 'status-fail'],
     };
     const [text, cls] = map[state.serverStatus] ?? map.unknown;
-    setText(this.serverStatus, state.offline ? '离线练习模式已开启（不连后端）' : text);
+    setText(this.serverStatus, state.offline ? '离线练习模式已开启；填口令点「进入牌局大厅」会切回正常登录' : text);
     this.serverStatus.className = `server-status ${state.offline ? 'status-idle' : cls}`;
 
     // 后端连不上时，直接在首屏说明原因并给出出路

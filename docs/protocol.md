@@ -91,6 +91,23 @@
   - 数据源：169 类翻前 equity 来自 [169hands.com](https://169hands.com/169hands-equity.csv)（vs 1 对手精确枚举，vs 2~8 对手蒙特卡洛）；`hand-odds.json` 由 `scripts/build-hand-odds.mjs` 生成
   - 限制：期望收益按总池平分估算（未拆边池）；历史手牌没有底牌，只有上线后的手牌进入这几项统计
 
+### 2.4 手牌历史与回放（`hand_history` 表）
+
+一手一行，结算时在 `recordHandResult()` 之后写入，通过 `hand_id` 与 `player_hands` 关联。列表从 `player_hands` 出发（只含本人参与的手），详情再校验归属。
+
+| 字段 | 说明 |
+| :--- | :--- |
+| `board` | 公共牌，JSON 数组；翻前就收手时可能是 `[]` |
+| `hole_cards` | 全量底牌 `{ "<seat>": ["As","Kd"] }`，**服务端脱敏后下发** |
+| `actions` | `[{ street: 'PREFLOP'\|'FLOP'\|'TURN'\|'RIVER', seat, type, amount, isRaise }]` |
+| `streets` | `{ PREFLOP: { board, pot, cumPayout }, ... }` 逐街快照 |
+| `payouts` / `pots` | 派彩与底池结构 |
+| `revealed` | 摊牌亮牌的座位 |
+| `players` | `[{ seat, userId, nickname, committed, folded, allIn }]` |
+| `runs` / `boards` | 多 board 跑马次数与各板公共牌（首版回放展示第一块） |
+
+脱敏规则：详情接口只返回**查看者本人**和 `revealed` 里有值的座位的底牌，其余一律 `[]`，前端画牌背。弃牌者的底牌永远不下发。
+
 ## 3. HTTP 接口
 
 | 方法 | 路径 | 说明 |
@@ -103,6 +120,8 @@
 | POST | `/auth/logout` | `{ refreshToken }` → `{ ok: true }` |
 | GET | `/auth/me` | `Authorization: Bearer <access>` → `{ ok, user }` |
 | GET | `/auth/me/stats` | `Authorization: Bearer <access>` → `{ ok, stats }`（自己的历史战绩，见 2.3） |
+| GET | `/auth/me/hands?limit=&offset=` | `Authorization: Bearer <access>` → `{ ok, total, hands: [{ handId, tableId, playedAt, net, won, category, holeCards, hasReplay }] }`（自己的手牌历史，倒序，`limit` 1~200 默认 20） |
+| GET | `/auth/hands/:handId` | `Authorization: Bearer <access>` → `{ ok, replayAvailable, hand }`；不是参与者 404 `NOT_FOUND`；升级前的老手牌 `replayAvailable:false`（见 2.4） |
 | POST | `/auth/change-password` | `{ oldPassword, newPassword }`（需 Bearer）→ 新会话 |
 | POST | `/auth/admin/reset-password` | `{ nickname, newPassword }`（需 Bearer + `role=admin`）→ `{ ok: true }` |
 | GET | `/auth/admin/users` | 管理员账号列表，见 2.3 |

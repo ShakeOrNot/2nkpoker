@@ -74,3 +74,25 @@ CREATE TABLE IF NOT EXISTS player_hands (
 
 CREATE INDEX IF NOT EXISTS idx_player_hands_user ON player_hands(user_id);
 CREATE INDEX IF NOT EXISTS idx_player_hands_at ON player_hands(played_at);
+
+-- 一手牌的完整快照（一手一行，用 hand_id 与 player_hands 关联）
+-- 只在服务端持有全量底牌；详情接口负责按座位脱敏后再下发。
+-- 用 CREATE TABLE IF NOT EXISTS，老库每次启动 exec(schema.sql) 会自动补表。
+CREATE TABLE IF NOT EXISTS hand_history (
+  hand_id     TEXT PRIMARY KEY,
+  table_id    TEXT NOT NULL,
+  played_at   INTEGER NOT NULL,
+  board       TEXT,   -- JSON 数组：最终公共牌
+  hole_cards  TEXT,   -- JSON { "<seat>": ["As","Kd"] }：全量起手牌
+  actions     TEXT,   -- JSON [{street,seat,type,amount,isRaise}]：逐街动作
+  streets     TEXT,   -- JSON { PREFLOP:{board,pot,cumPayout}, ... }：每街切片
+  payouts     TEXT,   -- JSON：result.payouts
+  pots        TEXT,   -- JSON：result.pots
+  revealed    TEXT,   -- JSON：result.revealed
+  players     TEXT,   -- JSON [{seat,userId,nickname,committed,folded,allIn}]
+  runs        INTEGER, -- 多 board 跑马次数
+  boards      TEXT,   -- JSON：多 board 跑马的 result.boards
+  created_at  INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_hand_history_played_at ON hand_history(played_at);

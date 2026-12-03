@@ -466,6 +466,41 @@ export async function playerStats(token, userId) {
 }
 
 /**
+ * 我的手牌历史
+ * GET /auth/me/hands?limit=&offset= → { ok, total, hands }
+ * @param {string} token
+ * @param {{ limit?: number, offset?: number }} [options]
+ */
+export async function myHands(token, options = {}) {
+  if (!token) return NO_TOKEN;
+  const qs = new URLSearchParams({
+    limit: String(options.limit ?? 20),
+    offset: String(options.offset ?? 0),
+  });
+  const res = await getJson(`/auth/me/hands?${qs}`, { token });
+  if (!res.ok) return { ok: false, code: res.code, message: res.message, hands: [], total: 0 };
+  return {
+    ok: true,
+    total: Number(res.data.total ?? 0),
+    hands: Array.isArray(res.data.hands) ? res.data.hands : [],
+  };
+}
+
+/**
+ * 手牌详情/牌谱
+ * GET /auth/hands/:handId → { ok, replayAvailable, hand }
+ * @param {string} token
+ * @param {string} handId
+ */
+export async function handDetail(token, handId) {
+  if (!token) return NO_TOKEN;
+  if (!handId) return { ok: false, code: 'INVALID_PAYLOAD', message: '缺少手牌 ID' };
+  const res = await getJson(`/auth/hands/${encodeURIComponent(String(handId))}`, { token });
+  if (!res.ok) return { ok: false, code: res.code, message: res.message };
+  return { ok: true, replayAvailable: Boolean(res.data.replayAvailable), hand: res.data.hand ?? null };
+}
+
+/**
  * 本桌各座位的净盈利
  * GET /tables/:id/player-nets → { ok, players }
  */

@@ -209,7 +209,8 @@ export function applyAction(state, seat, action, options = {}) {
     next.lastAggressorSeat = seat;
   }
 
-  next.actionLog.push({ seat, action, pay, isRaise });
+  // 每条动作带上发生时的街道，牌谱回放按此分组（推进街道发生在 push 之后，此处 next.street 正是本街）
+  next.actionLog.push({ street: next.street, seat, action, pay, isRaise });
   next.version += 1;
 
   // 只剩一个未弃牌

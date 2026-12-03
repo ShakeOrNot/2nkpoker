@@ -19,6 +19,7 @@ import {
   bumpTokenVersion,
 } from '../users/userStore.js';
 import { listUserStats, statsForUser } from '../users/statsStore.js';
+import { handHistoryForUser, listHandsForUser } from '../users/handHistoryStore.js';
 import { checkPasswordPolicy, hashPassword, verifyPassword } from '../auth/password.js';
 import { ACCESS_TTL_MS, signAccessToken } from '../auth/jwt.js';
 import { clientIp, requireAdmin, requireUser } from '../auth/adminGuard.js';
@@ -64,6 +65,12 @@ const AdminResetSchema = z.object({
 const AdminUsersQuerySchema = z.object({
   q: z.string().max(40).optional().default(''),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+/** 手牌历史分页参数（不信任前端传值，仿 AdminUsersQuerySchema） */
+const HandsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
 
@@ -431,6 +438,32 @@ export function registerAuthRoutes(app) {
     const user = requireUser(req, reply);
     if (!user) return reply;
     return { ok: true, stats: statsForUser(user.id) };
+  });
+
+  /* ---------------- 我的手牌历史（分页） ---------------- */
+  app.get('/auth/me/hands', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return reply;
+    const parsed = HandsQuerySchema.safeParse(req.query ?? {});
+    if (!parsed.success) {
+      reply.code(400);
+      return { ok: false, code: 'INVALID_PAYLOAD', message: '查询参数不合法' };
+    }
+    const { limit, offset } = parsed.data;
+    const { hands, total } = listHandsForUser(user.id, { limit, offset });
+    return { ok: true, total, hands };
+  });
+
+  /* ---------------- 手牌详情/牌谱 ---------------- */
+  app.get('/auth/hands/:handId', async (req, reply) => {
+    const user = requireUser(req, reply);
+    if (!user) return reply;
+    const detail = handHistoryForUser(req.params.handId, user.id);
+    if (!detail) {
+      reply.code(404);
+      return { ok: false, code: 'NOT_FOUND', message: '没有这手牌' };
+    }
+    return { ok: true, ...detail };
   });
 
   /* ---------------- 任意玩家的战绩（牌桌点头像/昵称看面板） ---------------- */

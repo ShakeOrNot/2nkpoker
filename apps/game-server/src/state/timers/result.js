@@ -1,5 +1,6 @@
 import { cleanupAfterHand } from '../handOrchestrator.js';
 import { recordHandResult } from '../handStats.js';
+import { recordHandHistory } from '../../users/handHistoryStore.js';
 import { broadcastTable } from '../../ws/handlers/table.sit.js';
 import { armNextHand } from './nextHand.js';
 import { findSocketByUserId } from './seats.js';
@@ -73,6 +74,12 @@ export function broadcastResult(nsp, t, handId) {
   // 战绩入库（必须在 cleanupAfterHand 清空 handState 之前）
   try {
     recordHandResult(t);
+    // 牌谱写失败最多丢一手回放，不能阻塞结算和开下一手。
+    try {
+      recordHandHistory(t);
+    } catch (err) {
+      console.error('[hand-history] record failed', err?.message ?? err);
+    }
   } catch (err) {
     console.error('[stats] record failed', err?.message ?? err);
   }

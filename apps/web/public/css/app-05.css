@@ -194,3 +194,113 @@
   }
 }
 
+/* 手机竖屏：悬浮布局按钮别压在顶栏按钮上。
+   顶栏（返回大厅 / 邀请 / 日志 / 盈亏）高约 44px，悬浮条从它下面一行开始 */
+@media (orientation: portrait) {
+  body:not([data-phase='login']) #toolbar {
+    top: calc(48px + var(--safe-top));
+    right: 10px;
+  }
+  /* 大厅顶上有「加入/创建」两行按钮，再往下让一点 */
+  body[data-phase='lobby'] #toolbar {
+    top: calc(128px + var(--safe-top));
+  }
+  /* 聊天按钮顺延，别和布局按钮叠在一起 */
+  .chat-launcher { top: calc(88px + var(--safe-top)); }
+  /* 等待室的房号卡右上角有「复制邀请链接」，聊天按钮再往下 */
+  body[data-phase='waiting'] .chat-launcher { top: calc(196px + var(--safe-top)); }
+}
+
+/* 下注档位一行排不下时允许横滑，但不显示滚动条（手机竖屏底部那条白条很碍眼） */
+.ctrl-quicks {
+  scrollbar-width: none;
+}
+.ctrl-quicks::-webkit-scrollbar {
+  display: none;
+}
+
+/* 手机竖屏：侧面座位卡别贴到屏幕边被裁掉 */
+@media (orientation: portrait) {
+  .table-stage.is-portrait .seats-oval {
+    inset: -4% -1%;
+  }
+  .table-stage.is-portrait .seats-oval .seat {
+    width: 78px;
+  }
+}
+
+/* 玩家面板里的「手牌历史」 */
+.hh-wrap { display: flex; flex-direction: column; gap: 4px; }
+.hh-hint { margin: 0; color: var(--muted); font-size: 12px; }
+.hh-list { display: flex; flex-direction: column; max-height: 40vh; overflow-y: auto; }
+.hh-row {
+  display: grid;
+  /* 第 5 列留给「无牌谱」标记，有牌谱的行留空 */
+  grid-template-columns: 64px 68px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  cursor: pointer;
+}
+.hh-row:hover { background: rgba(255, 255, 255, 0.04); }
+.hh-no-replay { color: var(--muted); cursor: default; }
+.hh-no-replay:hover { background: transparent; }
+.hh-time { color: var(--muted); white-space: nowrap; }
+.hh-cards { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hh-category { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hh-no-replay-tag { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.hh-net { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hh-net.win { color: var(--green); }
+.hh-net.lose { color: var(--red); }
+.hh-net.flat { color: var(--muted); }
+.hh-more { align-self: center; margin-top: 6px; padding: 6px 14px; font-size: 12px; }
+
+/* 单手牌谱回放 */
+.hand-replay { max-width: 420px; max-height: 82dvh; padding: 14px; }
+.hand-replay-title { font-size: 16px; }
+.hand-replay-body { display: flex; flex-direction: column; gap: 10px; }
+.hand-replay-streets { display: flex; flex-wrap: wrap; gap: 6px; }
+.hand-replay-street { padding: 6px 10px; border-radius: 10px; font-size: 12px; }
+.hand-replay-street.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(246, 196, 83, 0.1);
+}
+.hand-replay-board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.hand-replay-board-cards { display: flex; align-items: center; gap: 4px; min-height: 36px; }
+.hand-replay-pot { color: var(--accent); font-size: 12px; white-space: nowrap; }
+.hand-replay-muted { color: var(--muted); font-size: 12px; }
+.hand-replay-players {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 48vh;
+  overflow-y: auto;
+}
+.hand-replay-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.hand-replay-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hand-replay-cards { display: flex; gap: 2px; }
+.hand-replay-action { color: var(--muted); font-size: 12px; }
+.hand-replay-net { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hand-replay-net.win { color: var(--green); }
+.hand-replay-net.lose { color: var(--red); }
+.hand-replay-net.flat { color: var(--muted); }
+
+

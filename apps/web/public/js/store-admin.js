@@ -131,6 +131,20 @@ export function adminMixin(Base) {
       return api.playerStats(token, userId);
     }
 
+    /** 我的手牌历史 @param {{limit?:number, offset?:number}} [options] */
+    async myHands(options = {}) {
+      const token = this.state.session?.token;
+      if (!token) return { ok: false, code: 'AUTH_FAILED', message: '请先登录' };
+      return api.myHands(token, options);
+    }
+
+    /** 手牌详情/牌谱 @param {string} handId */
+    async handDetail(handId) {
+      const token = this.state.session?.token;
+      if (!token) return { ok: false, code: 'AUTH_FAILED', message: '请先登录' };
+      return api.handDetail(token, handId);
+    }
+
     /** 本桌所有座位的净盈利 */
     async tablePlayerNets(tableId = this.state.room.tableId) {
       const token = this.state.session?.token;
