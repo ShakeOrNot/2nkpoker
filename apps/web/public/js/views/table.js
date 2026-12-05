@@ -172,8 +172,13 @@ export class TableView extends resultMixin(runoutMixin(modalMixin(seatMixin(layo
         shownCards: state.room.shownCards?.[seat] ?? null,
         equity: state.room.runoutReveal?.equities?.find((x) => x.seat === seat)?.equity ?? null,
         runWinner: latestRunWinners.has(seat),
+        // 摊牌亮牌：result.revealed 是服务端给全体看的底牌（只含没弃牌的座位），
+        // 不读它的话座位上的牌永远停在牌背，赢家等于没秀牌（2026-12-05 修）。
+        // 跑马逐板亮牌优先，结算后的 revealed 兜底。
         revealedCards:
-          state.room.runoutReveal?.seats?.find((s) => s.seat === seat)?.holeCards ?? null,
+          state.room.runoutReveal?.seats?.find((s) => s.seat === seat)?.holeCards ??
+          hand?.result?.revealed?.[seat] ??
+          null,
       });
       let wager = this.wagerNodes.get(seat);
       if (!wager) {
@@ -183,8 +188,9 @@ export class TableView extends resultMixin(runoutMixin(modalMixin(seatMixin(layo
         this.wagerSpots.appendChild(wager);
       }
       const amount = hand?.seats?.find(s => s.seat === seat)?.betThisStreet ?? 0;
-      wager.style.left = `${50 + (pos.x - 50) * 0.75}%`;
-      wager.style.top = `${50 + (pos.y - 50) * 0.75}%`;
+      // 下注标记拉近桌心一点，远离座位卡和凸出来的头像（原来 0.75 会被头像压住）
+      wager.style.left = `${50 + (pos.x - 50) * 0.64}%`;
+      wager.style.top = `${50 + (pos.y - 50) * 0.64}%`;
       wager.classList.toggle('visible', amount > 0 && !hand?.settled);
       wager.setAttribute('aria-label', `${seats.find(s => s.seat === seat)?.nickname ?? '玩家'} 本街下注 ${amount}`);
       setText(wager, chips(amount));

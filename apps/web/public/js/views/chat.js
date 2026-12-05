@@ -12,7 +12,7 @@ export class ChatView {
     this.panel = node('chat-panel hidden'); this.panel.id = 'room-chat-panel';
     this.panel.setAttribute('role', 'region'); this.panel.setAttribute('aria-label', '房间聊天');
     const header = node('chat-header');
-    const title = node(''); title.append(tag('small', 'chat-eyebrow', 'TABLE TALK'), tag('h3', '', '牌桌闲聊'));
+    const title = node(''); title.append(tag('h3', '', '牌桌闲聊'));
     header.appendChild(title);
     header.appendChild(button({ label: '关闭聊天', className: 'btn-ghost btn-sm', onClick: () => this.toggle(false) }));
     this.panel.appendChild(header);
@@ -83,7 +83,7 @@ export class ChatView {
       const bottom = !this.wasOpen || this.list.scrollHeight - this.list.scrollTop - this.list.clientHeight < 45;
       const top = this.list.scrollTop;
       this.list.replaceChildren();
-      if (!this.chat.messages.length) this.list.appendChild(tag('p', 'chat-empty', '牌局有胜负，牌友有话聊。'));
+      if (!this.chat.messages.length) this.list.appendChild(tag('p', 'chat-empty', '还没有消息'));
       for (const message of this.chat.messages) {
         const row = node(`chat-message${message.userId === state.session?.userId ? ' chat-mine' : ''}`);
         row.appendChild(avatarEl(message.avatarId));

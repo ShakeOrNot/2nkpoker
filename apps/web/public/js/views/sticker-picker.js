@@ -17,7 +17,7 @@ export class StickerPicker {
     this.store = store; this.onSelect = onSelect; this.custom = []; this.root = node('sticker-picker');
     this.selected = node('sticker-selected hidden'); this.root.appendChild(this.selected);
     this.gallery = node('sticker-gallery hidden');
-    this.gallery.appendChild(tag('div', 'sticker-section-title', '牌桌表情 · 选择后点击发送'));
+    this.gallery.appendChild(tag('div', 'sticker-section-title', '牌桌表情'));
     const builtin = node('sticker-grid');
     for (const sticker of STICKERS) builtin.appendChild(this.option(sticker));
     this.gallery.appendChild(builtin);
@@ -49,7 +49,7 @@ export class StickerPicker {
   renderLibrary() {
     this.library.replaceChildren();
     for (const sticker of this.custom) this.library.appendChild(this.option(sticker));
-    if (!this.custom.length) this.library.appendChild(tag('p', 'sticker-empty', '导入一张，做你的牌桌暗号。'));
+    if (!this.custom.length) this.library.appendChild(tag('p', 'sticker-empty', '还没有自定义表情'));
   }
   render(state) {
     const key = `${state.offline ? 'offline' : state.serverConfig?.apiBase ?? ''}:${state.session?.userId}`;

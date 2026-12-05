@@ -229,6 +229,58 @@
   }
 }
 
+/* 操作栏：弃牌/过牌 一组靠左，下注/买入 一组靠右，中间留空。
+   挨着放时一手滑就点错，弃牌和下注都不可撤回（2026-12-05 主人要求拉开） */
+.ctrl-primary {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+}
+.ctrl-group {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.ctrl-group-left {
+  flex: 1 1 auto;
+}
+.ctrl-group-left .btn {
+  flex: 1 1 0;
+}
+.ctrl-group-right {
+  flex: 0 0 auto;
+}
+.ctrl-group-right .btn {
+  min-width: 74px;
+}
+
+/* 摊牌亮牌：从牌背翻到正面，两张错开 80ms */
+.seat-cards .board-card.card-flip {
+  animation: card-flip-in 360ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  animation-delay: var(--flip-delay, 0ms);
+}
+@keyframes card-flip-in {
+  from {
+    transform: rotateY(96deg) scale(0.92);
+    opacity: 0.25;
+  }
+  60% {
+    transform: rotateY(-6deg);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat-cards .board-card.card-flip {
+    animation: none;
+  }
+}
+
+
 /* 玩家面板里的「手牌历史」 */
 .hh-wrap { display: flex; flex-direction: column; gap: 4px; }
 .hh-hint { margin: 0; color: var(--muted); font-size: 12px; }

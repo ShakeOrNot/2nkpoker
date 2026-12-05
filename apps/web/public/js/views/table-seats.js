@@ -153,13 +153,23 @@ export function seatMixin(Base) {
       const cardsKey = `${this.handMotionKey}|${cards.join(',')}|${showBacks ? 'b' : ''}|${wasFolded ? 'f' : ''}`;
       if (cardsEl.datasetKey !== cardsKey) {
         cardsEl.datasetKey = cardsKey;
+        // 从牌背翻到正面时给每张牌一个错开的翻牌动画；牌一直亮着时不重播。
+        const wasBacks = cardsEl.dataset.backs === '1';
         cardsEl.replaceChildren();
         if (cards.length) {
-          for (const c of cards) cardsEl.appendChild(dealtCardEl(c, { size: 'sm', highlight: Boolean(isWinner && settled) }));
+          cards.forEach((c, i) => {
+            const card = dealtCardEl(c, { size: 'sm', highlight: Boolean(isWinner && settled) });
+            if (wasBacks) {
+              card.classList.add('card-flip');
+              card.style.setProperty('--flip-delay', `${i * 80}ms`);
+            }
+            cardsEl.appendChild(card);
+          });
         } else if (showBacks) {
           cardsEl.appendChild(cardEl('', { hidden: true, size: 'sm' }));
           cardsEl.appendChild(cardEl('', { hidden: true, size: 'sm' }));
         }
+        cardsEl.dataset.backs = showBacks ? '1' : '0';
         if (this.allowDeal) this.pendingDeal.push(...cardsEl.children);
       }
       for (const el of cardsEl.children) el.classList.toggle('card-hi', Boolean(isWinner && settled));

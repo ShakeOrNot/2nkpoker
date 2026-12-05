@@ -52,12 +52,16 @@ export class ControlsView {
     // 兼容旧代码/测试：跟注按钮保留但不再显示（跟注合并在"过牌"按钮上）
     this.callBtn = this.mkAction('跟注', 'btn-call hidden', { type: 'call' });
 
-    primary.appendChild(this.foldBtn);
-    primary.appendChild(this.checkBtn);
-    primary.appendChild(this.betBtn);
-    primary.appendChild(this.rebuyBtn);
+    // 下注和过牌/弃牌分两组，中间留空：误点一次弃牌比误点一次下注更亏
+    const leftGroup = node('ctrl-group ctrl-group-left');
+    leftGroup.appendChild(this.foldBtn);
+    leftGroup.appendChild(this.checkBtn);
+    const rightGroup = node('ctrl-group ctrl-group-right');
+    rightGroup.appendChild(this.betBtn);
+    rightGroup.appendChild(this.rebuyBtn);
+    primary.appendChild(leftGroup);
+    primary.appendChild(rightGroup);
     this.root.appendChild(primary);
-
     /* 快捷下注：最多 5 个 */
     this.quickRow = node('ctrl-quicks');
     this.root.appendChild(this.quickRow);

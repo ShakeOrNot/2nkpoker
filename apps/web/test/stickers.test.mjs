@@ -4,7 +4,10 @@ import { RoomChat } from '../public/js/core/room-chat.js';
 
 describe('表情资源与消息', () => {
   it('内置资源只接受固定ID，自定义资源不能使用任意外链或脚本URL', () => {
-    expect(STICKERS.length).toBe(6);
+    // 每个内置表情都必须映射到本地 svg；数量变了不该让测试红（守行为，不守张数）
+    for (const sticker of STICKERS) {
+      expect(stickerUrl({ id: sticker.id })).toBe(`/img/stickers/${sticker.id}.svg`);
+    }
     expect(stickerUrl({ id: 'allin', url: 'javascript:alert(1)' })).toBe('/img/stickers/allin.svg');
     expect(stickerUrl({ id: '../private', url: 'https://evil.invalid' })).toBe('');
     const id = '00000000-0000-4000-8000-000000000000';

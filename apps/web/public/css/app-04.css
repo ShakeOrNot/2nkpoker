@@ -188,8 +188,13 @@
 
 .luck-row {
   display: grid;
-  grid-template-columns: 76px 1fr auto;
-  gap: 6px;
+  /* 窄面板里「牌型」必须看得见：牌型占第二列，长明细换到下一行，
+     原来 76px 1fr auto 三列在 320px 宽的面板里会把中间列挤成 0（2026-12-05 修） */
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'kind hand'
+    'detail detail';
+  gap: 2px 8px;
   align-items: center;
   padding: 4px 0;
   border-top: 1px dashed rgba(255, 255, 255, 0.06);
@@ -197,10 +202,12 @@
 }
 
 .luck-kind {
+  grid-area: kind;
   color: var(--muted);
 }
 
 .luck-hand {
+  grid-area: hand;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -209,9 +216,10 @@
 }
 
 .luck-detail {
+  grid-area: detail;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: left;
 }
 
 /* 顶部"登录已过期"横幅：页面不跳走，点右侧按钮才回登录页 */

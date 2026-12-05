@@ -1,8 +1,9 @@
 import { getServerConfig } from '../net/api.js';
 
 export const STICKERS = [
-  { id: 'nice', name: '好牌' }, { id: 'bravo', name: '漂亮' }, { id: 'allin', name: 'ALL IN' },
-  { id: 'again', name: '再战' }, { id: 'steady', name: '稳住' }, { id: 'gg', name: '好局' },
+  { id: 'nice', name: '好牌' }, { id: 'bravo', name: '漂亮' }, { id: 'allin', name: '梭哈' },
+  { id: 'again', name: '再来' }, { id: 'steady', name: '稳' }, { id: 'gg', name: 'GG' },
+  { id: 'fu', name: '服了' }, { id: 'run', name: '溜了' },
 ];
 export function stickerUrl(sticker, offline = false) {
   if (STICKERS.some(s => s.id === sticker?.id)) return `/img/stickers/${sticker.id}.svg`;
